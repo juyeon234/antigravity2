@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookLog - 나만의 독서 아카이브</title>
+    <!-- Google Fonts: Outfit & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Ionicons for beautiful Icons -->
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-icon">
+                    <ion-icon name="book-outline"></ion-icon>
+                </div>
+                <h1>BookLog</h1>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <a href="#" class="menu-item active" data-target="dashboard" id="nav-dashboard">
+                    <ion-icon name="grid-outline"></ion-icon>
+                    <span>대시보드</span>
+                </a>
+                <a href="#" class="menu-item" data-target="book-list" id="nav-list">
+                    <ion-icon name="library-outline"></ion-icon>
+                    <span>독서 기록 조회</span>
+                </a>
+                <a href="#" class="menu-item" data-target="book-form" id="nav-form">
+                    <ion-icon name="add-circle-outline"></ion-icon>
+                    <span>독서 기록 작성</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-backup" style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" id="btn-export" title="데이터 백업하기 (JSON 내보내기)" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; flex: 1;">
+                    <ion-icon name="download-outline"></ion-icon>
+                    <span>백업</span>
+                </button>
+                <button class="btn btn-secondary" id="btn-import" title="데이터 가져오기 (JSON 불러오기)" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; flex: 1;">
+                    <ion-icon name="upload-outline"></ion-icon>
+                    <span>복원</span>
+                </button>
+                <input type="file" id="import-file-input" accept=".json" style="display: none;">
+            </div>
+
+            <div class="sidebar-footer">
+                <p>&copy; 2026 BookLog</p>
+                <small>개인용 독서 기록장</small>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h2 id="section-title">대시보드</h2>
+                    <p id="section-subtitle">나의 독서 습관과 요약 통계를 확인해보세요.</p>
+                </div>
+                <div class="header-action">
+                    <button class="btn btn-primary btn-icon" id="quick-add-btn">
+                        <ion-icon name="pencil-outline"></ion-icon>
+                        <span>기록 추가</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Container for Sections -->
+            <div class="content-body">
+                
+                <!-- Section 1: Dashboard -->
+                <section id="dashboard" class="content-section active">
+                    <!-- Widget Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon-wrapper blue">
+                                <ion-icon name="book"></ion-icon>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">총 독서 권수</span>
+                                <h3 class="stat-value" id="stat-total-books">0 <span class="unit">권</span></h3>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-wrapper purple">
+                                <ion-icon name="star"></ion-icon>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-label">평균 별점</span>
+                                <h3 class="stat-value" id="stat-avg-rating">0.0 <span class="unit">/ 5.0</span></h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart Container -->
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h4>월별 독서 추이</h4>
+                            <p>종료 날짜 기준 월간 읽은 책 권수</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <div class="bar-chart" id="monthly-bar-chart">
+                                <!-- Dynamic bars will go here -->
+                                <div class="chart-empty-message">데이터가 존재하지 않습니다. 책을 등록하고 완독 날짜를 기록해 보세요!</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Book List -->
+                <section id="book-list" class="content-section">
+                    <!-- Search & Filter Controls -->
+                    <div class="filter-bar">
+                        <div class="search-input-wrapper">
+                            <ion-icon name="search-outline"></ion-icon>
+                            <input type="text" id="search-input" placeholder="책 제목 또는 저자 이름으로 검색...">
+                        </div>
+                        
+                        <div class="filter-controls">
+                            <label for="sort-select" class="sr-only">정렬 방식</label>
+                            <select id="sort-select" class="select-input">
+                                <option value="latest">최신 등록순</option>
+                                <option value="rating-desc">별점 높은순</option>
+                                <option value="rating-asc">별점 낮은순</option>
+                                <option value="title-asc">제목 사전순</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Book Cards Grid -->
+                    <div class="books-grid" id="books-grid-container">
+                        <!-- Dynamic book cards will go here -->
+                    </div>
+                </section>
+
+                <!-- Section 3: Book Form (Create / Edit) -->
+                <section id="book-form" class="content-section">
+                    <div class="form-container">
+                        <form id="record-form">
+                            <!-- Hidden Field for Editing -->
+                            <input type="hidden" id="form-book-id" value="">
+                            
+                            <h3 class="form-title" id="form-heading-title">새 독서 기록 작성</h3>
+                            
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="form-title">책 제목 <span class="required">*</span></label>
+                                    <input type="text" id="form-title" required placeholder="책 제목을 입력해주세요.">
+                                </div>
+                                <div class="form-group">
+                                    <label for="form-author">저자 <span class="required">*</span></label>
+                                    <input type="text" id="form-author" required placeholder="저자 이름을 입력해주세요.">
+                                </div>
+                                <div class="form-group">
+                                    <label for="form-publisher">출판사</label>
+                                    <input type="text" id="form-publisher" placeholder="출판사를 입력해주세요.">
+                                </div>
+                                <div class="form-group">
+                                    <label>별점 <span class="required">*</span></label>
+                                    <div class="rating-input-wrapper">
+                                        <input type="hidden" id="form-rating" value="5">
+                                        <div class="star-rating" id="star-rating-selector">
+                                            <span class="star-icon" data-value="1"><ion-icon name="star"></ion-icon></span>
+                                            <span class="star-icon" data-value="2"><ion-icon name="star"></ion-icon></span>
+                                            <span class="star-icon" data-value="3"><ion-icon name="star"></ion-icon></span>
+                                            <span class="star-icon" data-value="4"><ion-icon name="star"></ion-icon></span>
+                                            <span class="star-icon active" data-value="5"><ion-icon name="star"></ion-icon></span>
+                                        </div>
+                                        <span class="rating-label" id="rating-text">5점 (아주 좋음)</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="form-start-date">독서 시작 날짜 <span class="required">*</span></label>
+                                    <input type="date" id="form-start-date" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="form-end-date">독서 종료 날짜 <span class="required">*</span></label>
+                                    <input type="date" id="form-end-date" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="form-review">독서 감상문</label>
+                                <textarea id="form-review" rows="8" placeholder="책을 읽고 느낀 감상이나 인상 깊었던 구절을 자유롭게 적어보세요."></textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" id="form-cancel-btn">취소</button>
+                                <button type="submit" class="btn btn-primary" id="form-submit-btn">
+                                    <ion-icon name="save-outline"></ion-icon>
+                                    <span>저장하기</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+                
+            </div>
+        </main>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-card">
+            <button class="modal-close-btn" id="modal-close-btn">
+                <ion-icon name="close-outline"></ion-icon>
+            </button>
+            <div class="modal-header">
+                <div class="modal-rating-badge">
+                    <ion-icon name="star"></ion-icon>
+                    <span id="modal-rating-value">0</span>
+                </div>
+                <h3 class="modal-book-title" id="modal-title">책 제목</h3>
+                <p class="modal-book-meta">
+                    <span class="meta-item"><ion-icon name="person-outline"></ion-icon> <span id="modal-author">저자</span></span>
+                    <span class="meta-divider">|</span>
+                    <span class="meta-item"><ion-icon name="business-outline"></ion-icon> <span id="modal-publisher">출판사</span></span>
+                </p>
+                <div class="modal-dates">
+                    <ion-icon name="calendar-outline"></ion-icon>
+                    <span>독서 기간: </span>
+                    <span id="modal-dates-value">2026-06-01 ~ 2026-06-15</span>
+                </div>
+            </div>
+            <div class="modal-body">
+                <h4>독서 감상</h4>
+                <div class="modal-review-content" id="modal-review">
+                    감상문이 여기에 출력됩니다.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger btn-icon-only" id="modal-delete-btn" title="삭제">
+                    <ion-icon name="trash-outline"></ion-icon>
+                </button>
+                <div class="footer-right-buttons">
+                    <button class="btn btn-secondary" id="modal-close-btn-bottom">닫기</button>
+                    <button class="btn btn-primary btn-icon" id="modal-edit-btn">
+                        <ion-icon name="create-outline"></ion-icon>
+                        <span>기록 수정</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Dialog -->
+    <div class="confirm-overlay" id="confirm-dialog">
+        <div class="confirm-card">
+            <div class="confirm-icon">
+                <ion-icon name="alert-circle-outline"></ion-icon>
+            </div>
+            <h3>정말로 삭제하시겠습니까?</h3>
+            <p>삭제된 독서 기록은 복구할 수 없습니다.</p>
+            <div class="confirm-actions">
+                <button class="btn btn-secondary" id="confirm-cancel-btn">취소</button>
+                <button class="btn btn-danger" id="confirm-ok-btn">삭제하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast-notification">
+        <div class="toast-content">
+            <ion-icon name="checkmark-circle" id="toast-icon"></ion-icon>
+            <span id="toast-message">저장이 완료되었습니다.</span>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script src="js/app.js"></script>
+</body>
+</html>
